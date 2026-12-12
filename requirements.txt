@@ -35,3 +35,4 @@ python-dotenv
 # ── Remote Audio Extraction ───────────────────────────────────────────────────
 yt-dlp
 itsdangerous
+psycopg[binary]>=3.1,<4
