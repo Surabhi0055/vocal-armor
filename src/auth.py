@@ -36,30 +36,45 @@ def verify_access_token(token: str) -> Optional[dict]:
     except JWTError:
         return None
 
+
 def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> User:
+
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Not authenticated"
         )
-    
+
     payload = verify_access_token(token)
+
     if not payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token"
         )
-    
-    user = db.query(User).filter(User.id == payload.get("sub")).first()
+
+    # JWT subject is a string; database User.id is an integer
+    try:
+        user_id = int(payload.get("sub"))
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user ID in token"
+        )
+
+    user = db.query(User).filter(User.id == user_id).first()
+
     if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User not found or inactive"
         )
+
     return user
+
 
 def get_optional_user(
     token: str = Depends(oauth2_scheme),
